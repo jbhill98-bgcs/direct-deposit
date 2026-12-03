@@ -800,7 +800,11 @@ window.PROFILES=[["Check on patients, give medicines, track vital signs and upda
   const D0 = window.BUDGET_DATA, REG = window.REGIONS || {}, PROF = window.PROFILES || [];
   const KEY = "directdeposit-" + D0.version;
   const MARK = '<svg viewBox="0 0 24 24" width="62%" height="62%" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v11M7.5 9.5L12 14l4.5-4.5M4 15v4h16v-4"/></svg>';
-  const params = new URLSearchParams(location.search);
+  // Google Apps Script copy: the Sheet's script passes the real address and its settings in window.__GAS
+  const GAS = window.__GAS || null;
+  const params = new URLSearchParams(GAS ? GAS.q || "" : location.search);
+  const APPURL = GAS ? GAS.url : location.origin + location.pathname;
+  if (GAS && !location.hash && ["teacher", "privacy"].includes(params.get("view"))) location.hash = "#" + params.get("view");
   const CLASS = (params.get("class") || "4EX").toUpperCase().slice(0, 12);
   const SIMPLE_URL = params.get("simple") === "1";
 
@@ -2888,9 +2892,9 @@ window.PROFILES=[["Check on patients, give medicines, track vital signs and upda
     if (act === "print") { try { window.print(); } catch (x) { toast("Printing isn't available here. Use Ctrl + P."); } }
     if (act === "share") { shareCard(); return; }
     if (act === "printSummary") { window.print(); return; }
-    if (act === "copycode") { const t = document.getElementById("fullcode"), val = fmtCode(daySegs()); if (t) t.select(); try { navigator.clipboard.writeText(val); } catch (x) { if (t) document.execCommand("copy"); } toast("Code copied!"); }
+    if (act === "copycode") { const t = document.getElementById("fullcode"), val = fmtCode(daySegs()); if (t) t.select(); try { if (t) document.execCommand("copy"); } catch (x) {} try { navigator.clipboard.writeText(val).catch(() => {}); } catch (x) {} toast("Code copied!"); }
     if (act === "dismissAlert") { const al = b.closest(".alert"); if (al) { al.classList.remove("in"); setTimeout(() => al.remove(), 300); } return; }
-    if (act === "copy") { const t = document.getElementById("backup"); t.select(); try { navigator.clipboard.writeText(t.value); } catch (x) { document.execCommand("copy"); } toast("Backup code copied!"); }
+    if (act === "copy") { const t = document.getElementById("backup"); t.select(); try { document.execCommand("copy"); } catch (x) {} try { navigator.clipboard.writeText(t.value).catch(() => {}); } catch (x) {} toast("Backup code copied!"); }
     if (act === "restore") { UI.restore = !UI.restore; render(); }
     if (act === "doRestore") showRestore(document.getElementById("rcode").value);
     if (act === "reset") { UI.reset = !UI.reset; render(); }
@@ -2963,8 +2967,8 @@ window.PROFILES=[["Check on patients, give medicines, track vital signs and upda
 
   /* ---------------- privacy ---------------- */
   function renderPrivacy() {
-    const base = location.origin + location.pathname;
-    app.innerHTML = `<div class="shell"><aside class="side"><div class="brand"><span class="logo">${MARK}</span><b>Direct Deposit</b></div><nav><a class="nav" href="${base + location.search}">${svgI("M3 11l9-7 9 7M5 10v10h14V10", 18)}<span>Back to the app</span></a></nav></aside>
+    const base = APPURL;
+    app.innerHTML = `<div class="shell"><aside class="side"><div class="brand"><span class="logo">${MARK}</span><b>Direct Deposit</b></div><nav><a class="nav" href="${GAS ? "#" : base + location.search}">${svgI("M3 11l9-7 9 7M5 10v10h14V10", 18)}<span>Back to the app</span></a></nav></aside>
     <main class="mainv"><article class="panel privacy"><h1>Privacy</h1><p class="muted">Direct Deposit: A Real-World Budget Simulation · Updated November 2026</p>
       <h3>The short version</h3><p><b>We don't collect anything.</b> There are no accounts, no logins, no tracking, no ads and no analytics. Students' work never leaves the device they're using.</p>
       <h3>Where student work is saved</h3><p>Everything a student types or chooses (their name, class period, choices and answers) is saved only in that browser's local storage on that device. It is never sent to us or to anyone else. Clearing the browser's data, or choosing "Start over," erases it.</p>
@@ -2981,10 +2985,10 @@ window.PROFILES=[["Check on patients, give medicines, track vital signs and upda
   const KEYHASH = 2939333477;
   const keyOk = k => hash(String(k || "").trim().toUpperCase()) === KEYHASH;
   function renderTeacher() {
-    const base = location.origin + location.pathname;
+    const base = APPURL;
     let saved = ""; try { saved = localStorage.getItem("dd-key") || ""; } catch (e) {}
     if (!keyOk(saved)) {
-      app.innerHTML = `<div class="shell teacher"><aside class="side"><div class="brand"><span class="logo">${MARK}</span><b>Direct Deposit</b></div><nav><a class="nav" href="${base}">${svgI("M3 11l9-7 9 7M5 10v10h14V10", 18)}<span>Student view</span></a><a class="nav" href="#privacy">${svgI("M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z", 18)}<span>Privacy</span></a></nav></aside>
+      app.innerHTML = `<div class="shell teacher"><aside class="side"><div class="brand"><span class="logo">${MARK}</span><b>Direct Deposit</b></div><nav><a class="nav" href="${GAS ? "#" : base}">${svgI("M3 11l9-7 9 7M5 10v10h14V10", 18)}<span>Student view</span></a><a class="nav" href="#privacy">${svgI("M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z", 18)}<span>Privacy</span></a></nav></aside>
       <main class="mainv tview"><div class="vhead"><h1>Teacher view</h1></div><section class="panel keybox"><h2>Enter your teacher key</h2>
         <p class="small">Your key is in the teacher guide that came with your purchase. It unlocks class settings (class code, state and type of place), the pacing guide and the class roster. It's checked on this device only; nothing is sent anywhere.</p>
         <form id="kform" class="check-row"><label class="inp"><span class="sr">Teacher key</span><input id="tkey" autocomplete="off" placeholder="XXXXXX-XXXX"></label><button class="primary">Unlock</button></form><div id="kmsg"></div></section></main></div><div id="toast"></div>`;
@@ -2998,7 +3002,7 @@ window.PROFILES=[["Check on patients, give medicines, track vital signs and upda
     const R = T.st ? REG[T.st] : null, ai = ["urban", "suburban", "rural"].indexOf(T.area);
     const partList = (a, b) => { const out = []; for (let n = a; n <= b; n++) out.push(esc(PARTS[n])); return out.join("<br>"); };
     const mins = (a, b) => STEPS.filter(s => s.part >= a && s.part <= b).reduce((t, s) => t + s.min, 0);
-    app.innerHTML = `<div class="shell teacher"><aside class="side"><div class="brand"><span class="logo">${MARK}</span><b>Direct Deposit</b></div><nav><a class="nav on" href="#teacher">${svgI("M4 6h16M4 12h16M4 18h10", 18)}<span>Teacher view</span></a><a class="nav" href="${base}">${svgI("M3 11l9-7 9 7M5 10v10h14V10", 18)}<span>Student view</span></a><a class="nav" href="#privacy">${svgI("M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z", 18)}<span>Privacy</span></a></nav></aside>
+    app.innerHTML = `<div class="shell teacher"><aside class="side"><div class="brand"><span class="logo">${MARK}</span><b>Direct Deposit</b></div><nav><a class="nav on" href="#teacher">${svgI("M4 6h16M4 12h16M4 18h10", 18)}<span>Teacher view</span></a><a class="nav" href="${GAS ? "#" : base}">${svgI("M3 11l9-7 9 7M5 10v10h14V10", 18)}<span>Student view</span></a><a class="nav" href="#privacy">${svgI("M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z", 18)}<span>Privacy</span></a></nav></aside>
     <main class="mainv tview"><div class="vhead"><h1>Teacher view</h1></div>
       <section class="panel"><h2>1 · Class settings</h2><div class="grid3">
         <label class="field"><span>Class code</span><input id="tclass" value="${esc(T.cls)}" maxlength="12"></label><p class="small muted" id="tclswarn"${T.cls === "4EX" ? "" : " hidden"}>No class code typed, so links use the default code 4EX. Type your own (like your room or period) so other teachers' codes can't mix in.</p>
@@ -3031,7 +3035,7 @@ window.PROFILES=[["Check on patients, give medicines, track vital signs and upda
     document.getElementById("tarea").addEventListener("change", e => { T.area = e.target.value; saveT(); });
     document.getElementById("tlocal").addEventListener("input", e => { const v = e.target.value.trim(); T.local = v === "" ? "" : String(Math.max(0, Math.min(5, parseFloat(v) || 0))); saveT(false); });
     document.getElementById("tpick").addEventListener("change", e => { T.pick = e.target.checked; saveT(); });
-    document.querySelectorAll("[data-copy]").forEach(b => b.addEventListener("click", () => { const t = document.getElementById(b.dataset.copy); t.select(); try { navigator.clipboard.writeText(t.value); } catch (x) { document.execCommand("copy"); } b.textContent = "Copied!"; setTimeout(() => b.textContent = "Copy", 1500); }));
+    document.querySelectorAll("[data-copy]").forEach(b => b.addEventListener("click", () => { const t = document.getElementById(b.dataset.copy); t.select(); try { document.execCommand("copy"); } catch (x) {} try { navigator.clipboard.writeText(t.value).catch(() => {}); } catch (x) {} b.textContent = "Copied!"; setTimeout(() => b.textContent = "Copy", 1500); }));
     document.getElementById("tload").addEventListener("click", () => { UI.roster = document.getElementById("troster").value; UI.rcls = document.getElementById("trcls").value; document.getElementById("tout").innerHTML = rosterHTML(UI.roster, T, UI.rcls); });
     if (UI.roster) document.getElementById("tout").innerHTML = rosterHTML(UI.roster, T, UI.rcls);
   }
