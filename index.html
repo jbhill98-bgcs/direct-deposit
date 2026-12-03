@@ -2386,7 +2386,7 @@ window.PROFILES=[["Check on patients, give medicines, track vital signs and upda
   }
 
   /* ---------------- share card: drawn on a canvas in the browser, downloaded as a PNG, never uploaded ---------------- */
-  function svgImg(svg) { return new Promise(res => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg.includes("xmlns=") ? svg : svg.replace("<svg", '<svg xmlns="http://www.w3.org/2000/svg"')); }); }
+  function svgImg(svg) { return new Promise(res => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg.includes("xmlns=") ? svg : svg.replace("<svg", "<svg xmlns=" + JSON.stringify(["http:", "", "www.w3.org", "2000", "svg"].join("/"))) /* no literal URL here: Google's frame rewrites them */); }); }
   async function shareCard() {
     const m = M(), sp = splitOf(m), W = 1080, H = 1350, cv = document.createElement("canvas"); cv.width = W; cv.height = H;
     const c = cv.getContext("2d"), g = getComputedStyle(document.documentElement).getPropertyValue("--g").trim() || "#2BD67B";
